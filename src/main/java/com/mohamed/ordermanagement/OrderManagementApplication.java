@@ -1,4 +1,4 @@
-package com.mohamed.orderManagement;
+package com.mohamed.ordermanagement;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

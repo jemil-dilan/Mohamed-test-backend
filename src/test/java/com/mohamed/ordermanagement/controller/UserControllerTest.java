@@ -1,0 +1,160 @@
+package com.mohamed.ordermanagement.controller;
+
+import com.mohamed.ordermanagement.entity.Role;
+import com.mohamed.ordermanagement.entity.User;
+import com.mohamed.ordermanagement.repository.UserRepository;
+import com.mohamed.ordermanagement.support.AbstractIntegrationTest;
+import io.restassured.http.ContentType;
+import io.restassured.path.json.JsonPath;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.UUID;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.notNullValue;
+
+class UserControllerTest extends AbstractIntegrationTest {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    private static String uniqueEmail() {
+        return "user-" + UUID.randomUUID() + "@example.com";
+    }
+
+    private static String signupBody(String email, String password, String confirmPassword) {
+        return """
+                {
+                  "email": "%s",
+                  "password": "%s",
+                  "confirmPassword": "%s"
+                }
+                """.formatted(email, password, confirmPassword);
+    }
+
+    @Test
+    void shouldReturnCreatedWithUserIdWhenSignupSucceeds() {
+        String email = uniqueEmail();
+
+        String response = given()
+                .contentType(ContentType.JSON)
+                .body(signupBody("  " + email.toUpperCase() + "  ", "Password123!", "Password123!"))
+        .when()
+                .post("/users/signup")
+        .then()
+                .statusCode(201)
+                .body("id", notNullValue())
+                .extract()
+                .asString();
+
+        UUID userId = UUID.fromString(JsonPath.from(response).getString("id"));
+
+        User savedUser = userRepository.findById(userId).orElseThrow();
+        assertThat(savedUser.getEmail()).isEqualTo(email);
+        assertThat(savedUser.getRole()).isEqualTo(Role.USER);
+        assertThat(savedUser.getCreatedAt()).isNotNull();
+        assertThat(savedUser.getPasswordHash()).isNotEqualTo("Password123!");
+        assertThat(passwordEncoder.matches("Password123!", savedUser.getPasswordHash())).isTrue();
+    }
+
+    @Test
+    void shouldReturnConflictWhenEmailAlreadyExists() {
+        String email = uniqueEmail();
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(signupBody(email, "Password123!", "Password123!"))
+        .when()
+                .post("/users/signup")
+        .then()
+                .statusCode(201);
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(signupBody("  " + email.toUpperCase() + "  ", "Password123!", "Password123!"))
+        .when()
+                .post("/users/signup")
+        .then()
+                .statusCode(409)
+                .body("status", equalTo(409))
+                .body("message", equalTo("Email is already registered"));
+
+        assertThat(userRepository.existsByEmail(email)).isTrue();
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenPasswordsDoNotMatch() {
+        String email = uniqueEmail();
+        long usersBefore = userRepository.count();
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(signupBody(email, "Password123!", "Different123!"))
+        .when()
+                .post("/users/signup")
+        .then()
+                .statusCode(400)
+                .body("status", equalTo(400))
+                .body("message", equalTo("Password and confirmation do not match"));
+
+        assertThat(userRepository.count()).isEqualTo(usersBefore);
+        assertThat(userRepository.existsByEmail(email)).isFalse();
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenEmailIsInvalid() {
+        long usersBefore = userRepository.count();
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(signupBody("not-an-email", "Password123!", "Password123!"))
+        .when()
+                .post("/users/signup")
+        .then()
+                .statusCode(400)
+                .body("status", equalTo(400))
+                .body("message", equalTo("Email must be valid"));
+
+        assertThat(userRepository.count()).isEqualTo(usersBefore);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenPasswordIsTooShort() {
+        String email = uniqueEmail();
+        long usersBefore = userRepository.count();
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(signupBody(email, "ab1", "ab1"))
+        .when()
+                .post("/users/signup")
+        .then()
+                .statusCode(400)
+                .body("message", equalTo("Password must contain between 8 and 72 characters"));
+
+        assertThat(userRepository.count()).isEqualTo(usersBefore);
+        assertThat(userRepository.existsByEmail(email)).isFalse();
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenBodyIsMissing() {
+        long usersBefore = userRepository.count();
+
+        given()
+                .contentType(ContentType.JSON)
+        .when()
+                .post("/users/signup")
+        .then()
+                .statusCode(400)
+                .body("message", equalTo("Request body is missing or malformed"));
+
+        assertThat(userRepository.count()).isEqualTo(usersBefore);
+    }
+}
