@@ -1,6 +1,6 @@
 package com.mohamed.ordermanagement.repository;
 
-import com.mohamed.ordermanagement.domain.User;
+import com.mohamed.ordermanagement.domain.user.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

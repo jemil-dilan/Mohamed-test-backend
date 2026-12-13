@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="TEST-05" author="Jemil-Dilan">
+
+        <createTable tableName="t_products">
+            <column name="c_id" type="uuid">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_products"/>
+            </column>
+            <column name="c_name" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_description" type="varchar(2000)"/>
+            <column name="c_price" type="numeric(12, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_stock" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_created_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_updated_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

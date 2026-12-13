@@ -1,7 +1,7 @@
 package com.mohamed.ordermanagement.controller;
 
-import com.mohamed.ordermanagement.domain.Role;
-import com.mohamed.ordermanagement.domain.User;
+import com.mohamed.ordermanagement.domain.user.Role;
+import com.mohamed.ordermanagement.domain.user.User;
 import com.mohamed.ordermanagement.repository.UserRepository;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
