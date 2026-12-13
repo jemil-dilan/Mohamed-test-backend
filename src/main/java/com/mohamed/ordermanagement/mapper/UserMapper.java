@@ -1,7 +1,6 @@
 package com.mohamed.ordermanagement.mapper;
 
-import com.mohamed.ordermanagement.dto.response.CreationResponse;
-import com.mohamed.ordermanagement.entity.User;
+import com.mohamed.ordermanagement.dto.response.CreationResponseDTO;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
@@ -12,5 +11,5 @@ import java.util.UUID;
 public interface UserMapper {
 
     @Mapping(target = "id", source = "userId")
-    CreationResponse toCreationResponse(UUID userId);
+    CreationResponseDTO toCreationResponse(UUID userId);
 }

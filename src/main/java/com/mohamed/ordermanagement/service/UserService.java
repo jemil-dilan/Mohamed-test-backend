@@ -3,17 +3,13 @@ package com.mohamed.ordermanagement.service;
 import com.mohamed.ordermanagement.common.exception.EmailAlreadyExistsException;
 import com.mohamed.ordermanagement.common.exception.PasswordMismatchException;
 import com.mohamed.ordermanagement.dto.request.SignupDTO;
-import com.mohamed.ordermanagement.dto.response.CreationResponse;
-import com.mohamed.ordermanagement.entity.User;
-import com.mohamed.ordermanagement.mapper.UserMapper;
+import com.mohamed.ordermanagement.domain.User;
 import com.mohamed.ordermanagement.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Locale;
 import java.util.UUID;
 
 @Service

@@ -1,6 +1,6 @@
 package com.mohamed.ordermanagement.mapper;
 
-import com.mohamed.ordermanagement.dto.response.CreationResponse;
+import com.mohamed.ordermanagement.dto.response.CreationResponseDTO;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
@@ -16,7 +16,7 @@ class UserMapperTest {
     void shouldMapUserIdToCreationResponseId() {
         UUID userId = UUID.randomUUID();
 
-        CreationResponse response = userMapper.toCreationResponse(userId);
+        CreationResponseDTO response = userMapper.toCreationResponse(userId);
 
         assertThat(response).isNotNull();
         assertThat(response.id()).isEqualTo(userId);

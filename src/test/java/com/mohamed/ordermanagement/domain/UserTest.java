@@ -1,4 +1,4 @@
-package com.mohamed.ordermanagement.entity;
+package com.mohamed.ordermanagement.domain;
 
 import org.junit.jupiter.api.Test;
 
