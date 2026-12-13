@@ -1,7 +1,9 @@
 package com.mohamed.ordermanagement.mapper;
 
+import com.mohamed.ordermanagement.common.response.PageResponse;
 import com.mohamed.ordermanagement.domain.order.Order;
 import com.mohamed.ordermanagement.domain.order.OrderItem;
+import com.mohamed.ordermanagement.domain.pagination.Pagination;
 import com.mohamed.ordermanagement.dto.response.OrderDTO;
 import com.mohamed.ordermanagement.dto.response.OrderItemDTO;
 import org.mapstruct.Mapper;
@@ -24,4 +26,11 @@ public interface OrderMapper {
     @Mapping(target = "unitPrice", source = "unitPrice")
     @Mapping(target = "subtotal", source = "subtotal")
     OrderItemDTO toItemResponse(OrderItem orderItem);
+
+    @Mapping(target = "content", source = "content")
+    @Mapping(target = "page", source = "page")
+    @Mapping(target = "size", source = "size")
+    @Mapping(target = "totalElements", source = "totalElements")
+    @Mapping(target = "totalPages", source = "totalPages")
+    PageResponse<OrderDTO> toPageResponse(Pagination<Order> pagination);
 }

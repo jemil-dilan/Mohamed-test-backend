@@ -4,7 +4,9 @@ import com.mohamed.ordermanagement.common.exception.BusinessException;
 import com.mohamed.ordermanagement.common.exception.InsufficientStockException;
 import com.mohamed.ordermanagement.common.exception.ResourceNotFoundException;
 import com.mohamed.ordermanagement.domain.order.Order;
+import com.mohamed.ordermanagement.domain.order.OrderItem;
 import com.mohamed.ordermanagement.domain.order.OrderStatus;
+import com.mohamed.ordermanagement.domain.pagination.Pagination;
 import com.mohamed.ordermanagement.domain.product.Product;
 import com.mohamed.ordermanagement.domain.user.User;
 import com.mohamed.ordermanagement.dto.request.CreateOrderDTO;
@@ -18,7 +20,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -215,5 +220,142 @@ class OrderServiceTest {
         )).isInstanceOf(UsernameNotFoundException.class);
 
         verifyNoInteractions(productRepository, orderRepository);
+    }
+
+    @Test
+    void shouldReturnAuthenticatedUserOrderHistory() {
+        User user = User.create("buyer@example.com", "hashed-password");
+        Product phone = Product.create("Phone", "Phone description", new BigDecimal("100.00"), 8);
+        UUID orderId = UUID.randomUUID();
+        Order order = persistedOrder(user, phone, 2, orderId);
+
+        when(userRepository.findByEmail("buyer@example.com"))
+                .thenReturn(Optional.of(user));
+        when(orderRepository.findAllByUser_Id(user.getId(), PageRequest.of(0, 10)))
+                .thenReturn(new PageImpl<>(
+                        List.of(order),
+                        PageRequest.of(0, 10),
+                        1
+                ));
+
+        Pagination<Order> page = orderService.findMyOrders(
+                "buyer@example.com",
+                PageRequest.of(0, 10)
+        );
+
+        assertThat(page.content()).hasSize(1);
+        assertThat(page.content().getFirst().getId()).isEqualTo(orderId);
+        assertThat(page.content().getFirst().getStatus()).isEqualTo(OrderStatus.EN_ATTENTE);
+        assertThat(page.content().getFirst().getTotalAmount())
+                .isEqualByComparingTo("200.00");
+        assertThat(page.totalElements()).isEqualTo(1);
+        assertThat(page.totalPages()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldAllowAdminToReadAnyOrder() {
+        User user = User.create("buyer@example.com", "hashed-password");
+        Product phone = Product.create("Phone", "Phone description", new BigDecimal("100.00"), 8);
+        UUID orderId = UUID.randomUUID();
+        Order order = persistedOrder(user, phone, 2, orderId);
+
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+        Order found = orderService.findById("admin@example.com", true, orderId);
+
+        assertThat(found.getId()).isEqualTo(orderId);
+        assertThat(found.getItems()).hasSize(1);
+    }
+
+    @Test
+    void shouldRejectReadingAnotherUsersOrder() {
+        User owner = User.create("rival@example.com", "hashed-password");
+        Product phone = Product.create("Phone", "Phone description", new BigDecimal("100.00"), 8);
+        UUID orderId = UUID.randomUUID();
+        Order order = persistedOrder(owner, phone, 2, orderId);
+
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderService.findById("buyer@example.com", false, orderId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("not allowed");
+    }
+
+    @Test
+    void shouldCancelPendingOrderAndRestoreStock() {
+        User user = User.create("buyer@example.com", "hashed-password");
+        Product phone = Product.create("Phone", "Phone description", new BigDecimal("100.00"), 8);
+        UUID orderId = UUID.randomUUID();
+        Order order = persistedOrder(user, phone, 2, orderId);
+
+        when(orderRepository.findByIdForUpdate(orderId)).thenReturn(Optional.of(order));
+        when(productRepository.findByIdForUpdate(phone.getId())).thenReturn(Optional.of(phone));
+
+        Order cancelled = orderService.cancel("buyer@example.com", false, orderId);
+
+        assertThat(cancelled.getStatus()).isEqualTo(OrderStatus.ANNULEE);
+        assertThat(phone.getStock()).isEqualTo(10);
+    }
+
+    @Test
+    void shouldRejectCancellingNonPendingOrder() {
+        User user = User.create("buyer@example.com", "hashed-password");
+        Product phone = Product.create("Phone", "Phone description", new BigDecimal("100.00"), 8);
+        UUID orderId = UUID.randomUUID();
+        Order order = persistedOrder(user, phone, 2, orderId);
+        ReflectionTestUtils.setField(order, "status", OrderStatus.PAYEE);
+
+        when(orderRepository.findByIdForUpdate(orderId)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderService.cancel("buyer@example.com", false, orderId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("EN_ATTENTE");
+
+        assertThat(phone.getStock()).isEqualTo(8);
+        verifyNoInteractions(productRepository);
+    }
+
+    @Test
+    void shouldRejectCancellingAnotherUsersOrder() {
+        User owner = User.create("rival@example.com", "hashed-password");
+        Product phone = Product.create("Phone", "Phone description", new BigDecimal("100.00"), 8);
+        UUID orderId = UUID.randomUUID();
+        Order order = persistedOrder(owner, phone, 2, orderId);
+
+        when(orderRepository.findByIdForUpdate(orderId)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderService.cancel("buyer@example.com", false, orderId))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("not allowed");
+
+        assertThat(phone.getStock()).isEqualTo(8);
+        verifyNoInteractions(productRepository);
+    }
+
+    @Test
+    void shouldRejectCancellingUnknownOrder() {
+        UUID unknownOrderId = UUID.randomUUID();
+
+        when(orderRepository.findByIdForUpdate(unknownOrderId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> orderService.cancel(
+                "buyer@example.com",
+                false,
+                unknownOrderId
+        )).isInstanceOf(ResourceNotFoundException.class);
+
+        verifyNoInteractions(productRepository);
+    }
+
+    private Order persistedOrder(
+            User user,
+            Product product,
+            int quantity,
+            UUID orderId
+    ) {
+        Order order = Order.create(user);
+        order.addItem(OrderItem.create(product, quantity));
+        ReflectionTestUtils.setField(order, "id", orderId);
+        return order;
     }
 }
