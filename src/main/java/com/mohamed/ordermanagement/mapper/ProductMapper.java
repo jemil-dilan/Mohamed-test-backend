@@ -13,10 +13,23 @@ import java.util.UUID;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface ProductMapper {
+
     @Mapping(target = "id", source = "id")
     CreationResponseDTO toCreationResponse(UUID id);
 
+    @Mapping(target = "id", source = "id")
+    @Mapping(target = "name", source = "name")
+    @Mapping(target = "description", source = "description")
+    @Mapping(target = "price", source = "price")
+    @Mapping(target = "stock", source = "stock")
+    @Mapping(target = "createdAt", source = "createdAt")
+    @Mapping(target = "updatedAt", source = "updatedAt")
     ProductDTO toResponse(Product product);
 
+    @Mapping(target = "content", source = "content")
+    @Mapping(target = "page", source = "page")
+    @Mapping(target = "size", source = "size")
+    @Mapping(target = "totalElements", source = "totalElements")
+    @Mapping(target = "totalPages", source = "totalPages")
     PageResponse<ProductDTO> toPageResponse(Pagination<Product> pagination);
 }
