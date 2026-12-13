@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Default accounts for local development only.
+
+        Admin:  admin@example.com  / Admin123!
+        Client: client@example.com / Client123!
+
+        Passwords are BCrypt hashes (strength 10). Change or delete these
+        accounts before deploying to any shared environment.
+    -->
+
+    <changeSet id="TEST-12-admin" author="Jemil-Dilan">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">
+                SELECT count(*) FROM t_users WHERE c_email = 'admin@example.com'
+            </sqlCheck>
+        </preConditions>
+        <insert tableName="t_users">
+            <column name="c_id" value="00000000-0000-0000-0000-000000000001"/>
+            <column name="c_email" value="admin@example.com"/>
+            <column name="c_password_hash" value="$2b$10$W2x2l8.zAFsj/EnOLh.JMOqI0v4RefG/a9S/2QfFvYbXIsyD3R.02"/>
+            <column name="c_role" value="ADMIN"/>
+            <column name="c_created_at" valueComputed="now()"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="TEST-12-client" author="Jemil-Dilan">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">
+                SELECT count(*) FROM t_users WHERE c_email = 'client@example.com'
+            </sqlCheck>
+        </preConditions>
+        <insert tableName="t_users">
+            <column name="c_id" value="00000000-0000-0000-0000-000000000002"/>
+            <column name="c_email" value="client@example.com"/>
+            <column name="c_password_hash" value="$2b$10$jTEw9WPax/fEqQtuk.Z53uChCSmeKzkNqVyb0yLcwpGza5AEW9k2e"/>
+            <column name="c_role" value="USER"/>
+            <column name="c_created_at" valueComputed="now()"/>
+        </insert>
+    </changeSet>
+
+</databaseChangeLog>
