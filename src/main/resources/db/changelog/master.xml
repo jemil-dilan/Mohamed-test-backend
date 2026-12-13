@@ -6,5 +6,6 @@
                             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
     <include file="changes/001-create-users.xml" relativeToChangelogFile="true"/>
+    <include file="changes/002-create-products.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
