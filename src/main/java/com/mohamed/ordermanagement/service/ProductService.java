@@ -23,6 +23,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProductService {
 
+    private static final int MAX_PAGE_SIZE = 100;
+
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
 
@@ -47,6 +49,7 @@ public class ProductService {
             Pageable pageable
     ) {
         validatePriceRange(minPrice, maxPrice);
+        validatePageable(pageable);
 
         Specification<Product> specification =
                 ProductSpecifications.matchingCatalogue(search, minPrice, maxPrice);
@@ -78,9 +81,22 @@ public class ProductService {
         productRepository.delete(getProduct(id));
     }
 
+    private void validatePageable(Pageable pageable) {
+        if (pageable.getPageNumber() < 0) {
+            throw new BusinessException("Page number must be non-negative", HttpStatus.BAD_REQUEST);
+        }
+
+        if (pageable.getPageSize() < 1 || pageable.getPageSize() > MAX_PAGE_SIZE) {
+            throw new BusinessException(
+                    "Page size must be between 1 and " + MAX_PAGE_SIZE,
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+    }
+
     private Product getProduct(UUID id) {
         return productRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product"));
+                .orElseThrow(() -> new ResourceNotFoundException("Product", id));
     }
 
     private void validatePriceRange(BigDecimal minPrice, BigDecimal maxPrice) {

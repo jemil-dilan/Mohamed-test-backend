@@ -33,6 +33,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OrderService {
 
+    private static final int MAX_PAGE_SIZE = 100;
+
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
@@ -68,6 +70,8 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public Pagination<Order> findMyOrders(String authenticatedEmail, Pageable pageable) {
+        validatePageable(pageable);
+
         User user = getAuthenticatedUser(authenticatedEmail);
 
         return Pagination.from(
@@ -78,7 +82,7 @@ public class OrderService {
     @Transactional(readOnly = true)
     public Order findById(String authenticatedEmail, boolean admin, UUID id) {
         Order order = orderRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Order"));
+                .orElseThrow(() -> new ResourceNotFoundException("Order", id));
 
         assertCanAccess(order, authenticatedEmail, admin);
 
@@ -88,7 +92,7 @@ public class OrderService {
     @Transactional
     public Order cancel(String authenticatedEmail, boolean admin, UUID id) {
         Order order = orderRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Order"));
+                .orElseThrow(() -> new ResourceNotFoundException("Order", id));
 
         assertCanAccess(order, authenticatedEmail, admin);
 
@@ -118,7 +122,7 @@ public class OrderService {
 
         quantities.forEach((productId, quantity) -> {
             Product product = productRepository.findByIdForUpdate(productId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Product"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
 
             product.increaseStock(quantity);
         });
@@ -135,6 +139,19 @@ public class OrderService {
             throw new BusinessException(
                     "You are not allowed to access this order",
                     HttpStatus.FORBIDDEN
+            );
+        }
+    }
+
+    private void validatePageable(Pageable pageable) {
+        if (pageable.getPageNumber() < 0) {
+            throw new BusinessException("Page number must be non-negative", HttpStatus.BAD_REQUEST);
+        }
+
+        if (pageable.getPageSize() < 1 || pageable.getPageSize() > MAX_PAGE_SIZE) {
+            throw new BusinessException(
+                    "Page size must be between 1 and " + MAX_PAGE_SIZE,
+                    HttpStatus.BAD_REQUEST
             );
         }
     }
@@ -165,7 +182,7 @@ public class OrderService {
                 .sorted()
                 .forEach(productId -> {
                     Product product = productRepository.findByIdForUpdate(productId)
-                            .orElseThrow(() -> new ResourceNotFoundException("Product"));
+                            .orElseThrow(() -> new ResourceNotFoundException("Product", productId));
 
                     products.put(productId, product);
                 });

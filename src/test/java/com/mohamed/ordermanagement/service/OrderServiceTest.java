@@ -194,7 +194,7 @@ class OrderServiceTest {
                 new CreateOrderDTO(List.of(new OrderItemDTO(unknownProductId, 1)))
         ))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessage("Product not found");
+                .hasMessage("Product not found with id " + unknownProductId);
 
         verify(orderRepository, never()).save(any(Order.class));
     }

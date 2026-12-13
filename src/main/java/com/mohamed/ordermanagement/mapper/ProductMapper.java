@@ -31,5 +31,7 @@ public interface ProductMapper {
     @Mapping(target = "size", source = "size")
     @Mapping(target = "totalElements", source = "totalElements")
     @Mapping(target = "totalPages", source = "totalPages")
+    @Mapping(target = "first", source = "first")
+    @Mapping(target = "last", source = "last")
     PageResponse<ProductDTO> toPageResponse(Pagination<Product> pagination);
 }

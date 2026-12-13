@@ -9,7 +9,9 @@ public record Pagination<T>(
         int page,
         int size,
         long totalElements,
-        int totalPages
+        int totalPages,
+        boolean first,
+        boolean last
 ) {
 
     public static <T> Pagination<T> from(Page<T> page) {
@@ -18,7 +20,9 @@ public record Pagination<T>(
                 page.getNumber(),
                 page.getSize(),
                 page.getTotalElements(),
-                page.getTotalPages()
+                page.getTotalPages(),
+                page.isFirst(),
+                page.isLast()
         );
     }
 }
