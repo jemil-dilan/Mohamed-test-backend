@@ -91,6 +91,15 @@ public class Product {
         this.updatedAt = LocalDateTime.now();
     }
 
+    public void decreaseStock(int quantity) {
+        if (quantity <= 0 || stock < quantity) {
+            throw new IllegalStateException("Invalid stock decrease");
+        }
+
+        this.stock -= quantity;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

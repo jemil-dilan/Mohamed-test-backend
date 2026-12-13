@@ -7,5 +7,6 @@
 
     <include file="changes/001-create-users.xml" relativeToChangelogFile="true"/>
     <include file="changes/002-create-products.xml" relativeToChangelogFile="true"/>
+    <include file="changes/003-create-orders.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

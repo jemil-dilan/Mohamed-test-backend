@@ -219,12 +219,12 @@ class UserControllerTest extends AbstractIntegrationTest {
     void shouldReturnUnauthorizedFromEntryPointWhenTokenIsMissing() {
         given()
         .when()
-                .get("/api/v1/orders")
+                .get("/order")
         .then()
                 .statusCode(401)
                 .body("status", equalTo(401))
                 .body("message", equalTo("Authentication is required"))
-                .body("path", equalTo("/api/v1/orders"));
+                .body("path", equalTo("/order"));
     }
 
     @Test
@@ -252,12 +252,12 @@ class UserControllerTest extends AbstractIntegrationTest {
         given()
                 .header("Authorization", "Bearer " + accessToken)
         .when()
-                .get("/api/v1/orders")
+                .get("/order")
         .then()
                 .statusCode(403)
                 .body("status", equalTo(403))
                 .body("message", equalTo("Access is denied"))
-                .body("path", equalTo("/api/v1/orders"));
+                .body("path", equalTo("/order"));
     }
 
     @Test
