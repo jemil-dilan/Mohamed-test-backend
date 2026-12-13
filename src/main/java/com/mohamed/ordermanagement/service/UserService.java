@@ -3,6 +3,7 @@ package com.mohamed.ordermanagement.service;
 import com.mohamed.ordermanagement.common.exception.EmailAlreadyExistsException;
 import com.mohamed.ordermanagement.common.exception.PasswordMismatchException;
 import com.mohamed.ordermanagement.dto.request.SignupDTO;
+import com.mohamed.ordermanagement.dto.response.UserProfileResponse;
 import com.mohamed.ordermanagement.domain.User;
 import com.mohamed.ordermanagement.mapper.UserMapper;
 import com.mohamed.ordermanagement.repository.UserRepository;
