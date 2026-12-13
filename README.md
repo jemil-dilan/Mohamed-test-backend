@@ -1,6 +1,6 @@
 # Order Management API
 
-A Spring Boot modular monolith for user accounts, a product catalogue and transactional order management.
+A Spring Boot microservice for user accounts, a product catalogue and transactional order management.
 
 The codebase is organised by technical responsibility: controllers, services, repositories and domain entities, with shared request/response DTOs and MapStruct mappers.
 
