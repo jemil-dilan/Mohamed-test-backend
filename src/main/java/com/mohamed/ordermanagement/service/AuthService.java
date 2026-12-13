@@ -12,6 +12,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.Locale;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -23,7 +25,7 @@ public class AuthService {
     public LoginResponseDTO login(LoginDTO request) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
-                        request.email().trim().toLowerCase(),
+                        request.email().trim().toLowerCase(Locale.ROOT),
                         request.password()
                 )
         );
