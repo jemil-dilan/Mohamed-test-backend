@@ -7,7 +7,6 @@ import com.mohamed.ordermanagement.domain.user.User;
 import com.mohamed.ordermanagement.dto.request.SignupDTO;
 import com.mohamed.ordermanagement.mapper.UserMapper;
 import com.mohamed.ordermanagement.dto.request.SignupDTO;
-import com.mohamed.ordermanagement.dto.response.UserProfileResponse;
 import com.mohamed.ordermanagement.mapper.UserMapper;
 import com.mohamed.ordermanagement.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
