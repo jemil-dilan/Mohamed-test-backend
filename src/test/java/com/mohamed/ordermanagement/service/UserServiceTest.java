@@ -2,19 +2,23 @@ package com.mohamed.ordermanagement.service;
 
 import com.mohamed.ordermanagement.common.exception.EmailAlreadyExistsException;
 import com.mohamed.ordermanagement.common.exception.PasswordMismatchException;
-import com.mohamed.ordermanagement.dto.request.SignupDTO;
 import com.mohamed.ordermanagement.domain.Role;
 import com.mohamed.ordermanagement.domain.User;
+import com.mohamed.ordermanagement.dto.request.SignupDTO;
+import com.mohamed.ordermanagement.mapper.UserMapper;
 import com.mohamed.ordermanagement.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,12 +38,17 @@ class UserServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
-    @InjectMocks
     private UserService userService;
+
+    @BeforeEach
+    void setUp() {
+        UserMapper userMapper = Mappers.getMapper(UserMapper.class);
+        userService = new UserService(userRepository, passwordEncoder, userMapper);
+    }
 
     @Test
     void shouldRegisterUserWithNormalizedEmailHashedPasswordAndUserRole() {
-        var user = new User(UUID.randomUUID(), "jemil@example.com","$2a$10$hashed", Role.USER, LocalDateTime.now());
+        var user = new User(UUID.randomUUID(), "jemil@example.com", "$2a$10$hashed", Role.USER, LocalDateTime.now());
         when(userRepository.existsByEmail(user.getEmail())).thenReturn(false);
         when(passwordEncoder.encode("Password123!")).thenReturn("$2a$10$hashed");
         when(userRepository.save(any(User.class)))
@@ -81,5 +90,28 @@ class UserServiceTest {
                 .isInstanceOf(PasswordMismatchException.class);
 
         verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void shouldReturnProfileForAuthenticatedEmail() {
+        User user = User.create("jemil@example.com", "$2a$10$hashed");
+        when(userRepository.findByEmail("jemil@example.com"))
+                .thenReturn(Optional.of(user));
+
+        User response = userService.getProfile("Jemil@Example.com");
+
+        assertThat(response.getId()).isEqualTo(user.getId());
+        assertThat(response.getEmail()).isEqualTo("jemil@example.com");
+        assertThat(response.getRole()).isEqualTo(Role.USER);
+        assertThat(response.getCreatedAt()).isEqualTo(user.getCreatedAt());
+    }
+
+    @Test
+    void shouldRejectProfileForUnknownAuthenticatedEmail() {
+        when(userRepository.findByEmail("missing@example.com"))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.getProfile("missing@example.com"))
+                .isInstanceOf(UsernameNotFoundException.class);
     }
 }

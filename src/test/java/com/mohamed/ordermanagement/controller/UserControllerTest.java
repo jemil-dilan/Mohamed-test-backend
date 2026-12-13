@@ -259,4 +259,38 @@ class UserControllerTest extends AbstractIntegrationTest {
                 .body("message", equalTo("Access is denied"))
                 .body("path", equalTo("/api/v1/orders"));
     }
+
+    @Test
+    void shouldReturnAuthenticatedUserProfile() {
+        String email = uniqueEmail();
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(signupBody(email, "Password123!", "Password123!"))
+        .when()
+                .post("/signup")
+        .then()
+                .statusCode(201);
+
+        String accessToken = given()
+                .contentType(ContentType.JSON)
+                .body(loginBody(email, "Password123!"))
+        .when()
+                .post("/login")
+        .then()
+                .statusCode(200)
+                .extract()
+                .path("accessToken");
+
+        given()
+                .header("Authorization", "Bearer " + accessToken)
+        .when()
+                .get("/me")
+        .then()
+                .statusCode(200)
+                .body("id", notNullValue())
+                .body("email", equalTo(email))
+                .body("role", equalTo("USER"))
+                .body("createdAt", notNullValue());
+    }
 }
