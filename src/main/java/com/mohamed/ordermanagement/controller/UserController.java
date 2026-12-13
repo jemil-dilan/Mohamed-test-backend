@@ -1,12 +1,11 @@
 package com.mohamed.ordermanagement.controller;
 
-import com.mohamed.ordermanagement.domain.User;
+import com.mohamed.ordermanagement.domain.user.User;
 import com.mohamed.ordermanagement.dto.request.LoginDTO;
 import com.mohamed.ordermanagement.dto.request.SignupDTO;
 import com.mohamed.ordermanagement.dto.response.CreationResponseDTO;
 import com.mohamed.ordermanagement.dto.response.LoginResponseDTO;
 import com.mohamed.ordermanagement.dto.response.UserProfileDTO;
-import com.mohamed.ordermanagement.dto.response.UserProfileResponse;
 import com.mohamed.ordermanagement.mapper.UserMapper;
 import com.mohamed.ordermanagement.service.AuthService;
 import com.mohamed.ordermanagement.service.UserService;

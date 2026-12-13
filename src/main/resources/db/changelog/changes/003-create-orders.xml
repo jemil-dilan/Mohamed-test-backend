@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="TEST-06" author="Jemil-Dilan">
+
+        <createTable tableName="t_orders">
+            <column name="c_id" type="uuid">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_orders"/>
+            </column>
+            <column name="c_user_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_status" type="varchar(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_total_amount" type="numeric(21, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_created_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addForeignKeyConstraint
+                baseTableName="t_orders"
+                baseColumnNames="c_user_id"
+                referencedTableName="t_users"
+                referencedColumnNames="c_id"
+                constraintName="fk_orders_user"/>
+
+        <createIndex tableName="t_orders" indexName="idx_orders_user_id">
+            <column name="c_user_id"/>
+        </createIndex>
+
+        <createTable tableName="t_order_items">
+            <column name="c_id" type="uuid">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_order_items"/>
+            </column>
+            <column name="c_order_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_product_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_quantity" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_unit_price" type="numeric(12, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_subtotal" type="numeric(19, 2)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addForeignKeyConstraint
+                baseTableName="t_order_items"
+                baseColumnNames="c_order_id"
+                referencedTableName="t_orders"
+                referencedColumnNames="c_id"
+                constraintName="fk_order_items_order"
+                onDelete="CASCADE"/>
+
+        <addForeignKeyConstraint
+                baseTableName="t_order_items"
+                baseColumnNames="c_product_id"
+                referencedTableName="t_products"
+                referencedColumnNames="c_id"
+                constraintName="fk_order_items_product"/>
+
+        <createIndex tableName="t_order_items" indexName="idx_order_items_order_id">
+            <column name="c_order_id"/>
+        </createIndex>
+
+        <createIndex tableName="t_order_items" indexName="idx_order_items_product_id">
+            <column name="c_product_id"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>
