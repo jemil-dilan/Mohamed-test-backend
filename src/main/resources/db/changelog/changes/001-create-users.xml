@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="TEST-02" author="Jemil-Dilan">
+
+        <createTable tableName="t_users">
+            <column name="c_id" type="uuid">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_users"/>
+            </column>
+            <column name="c_email" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_password_hash" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_role" type="varchar(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="c_created_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addUniqueConstraint
+                tableName="t_users"
+                columnNames="c_email"
+                constraintName="uq_users_email"/>
+    </changeSet>
+
+</databaseChangeLog>
