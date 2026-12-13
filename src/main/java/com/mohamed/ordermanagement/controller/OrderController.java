@@ -1,12 +1,16 @@
 package com.mohamed.ordermanagement.controller;
 
 import com.mohamed.ordermanagement.common.response.PageResponse;
+import com.mohamed.ordermanagement.config.OpenApiConfig;
 import com.mohamed.ordermanagement.domain.order.Order;
 import com.mohamed.ordermanagement.domain.pagination.Pagination;
 import com.mohamed.ordermanagement.dto.request.CreateOrderDTO;
 import com.mohamed.ordermanagement.dto.response.OrderDTO;
 import com.mohamed.ordermanagement.mapper.OrderMapper;
 import com.mohamed.ordermanagement.service.OrderService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -28,12 +32,18 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/order")
 @RequiredArgsConstructor
+@Tag(name = "Orders", description = "Authenticated order placement and history")
+@SecurityRequirement(name = OpenApiConfig.BEARER_SCHEME)
 public class OrderController {
 
     private final OrderService orderService;
     private final OrderMapper orderMapper;
 
     @PostMapping
+    @Operation(
+            summary = "Create an order",
+            description = "Locks stock, snapshots unit prices and charges the authenticated user."
+    )
     public ResponseEntity<OrderDTO> create(
             @Valid @RequestBody CreateOrderDTO request,
             Authentication authentication
@@ -44,6 +54,7 @@ public class OrderController {
     }
 
     @GetMapping
+    @Operation(summary = "List my orders", description = "Newest first, paginated.")
     public ResponseEntity<PageResponse<OrderDTO>> findMyOrders(
             @PageableDefault(
                     size = 10,
@@ -61,6 +72,7 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get an order", description = "Owners and administrators only.")
     public ResponseEntity<OrderDTO> findById(
             @PathVariable UUID id,
             Authentication authentication
@@ -75,6 +87,10 @@ public class OrderController {
     }
 
     @PatchMapping("/{id}/cancel")
+    @Operation(
+            summary = "Cancel a pending order",
+            description = "Only EN_ATTENTE orders can be cancelled. Restores stock atomically."
+    )
     public ResponseEntity<OrderDTO> cancel(
             @PathVariable UUID id,
             Authentication authentication

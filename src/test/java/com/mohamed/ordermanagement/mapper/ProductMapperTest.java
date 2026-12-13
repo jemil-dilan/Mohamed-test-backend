@@ -30,7 +30,9 @@ class ProductMapperTest {
                 1,
                 5,
                 6,
-                2
+                2,
+                true,
+                false
         );
 
         PageResponse<ProductDTO> response = productMapper.toPageResponse(pagination);
@@ -42,5 +44,7 @@ class ProductMapperTest {
         assertThat(response.size()).isEqualTo(5);
         assertThat(response.totalElements()).isEqualTo(6);
         assertThat(response.totalPages()).isEqualTo(2);
+        assertThat(response.first()).isTrue();
+        assertThat(response.last()).isFalse();
     }
 }

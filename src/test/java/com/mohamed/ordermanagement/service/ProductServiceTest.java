@@ -123,7 +123,7 @@ class ProductServiceTest {
 
         assertThatThrownBy(() -> productService.findById(UNKNOWN_PRODUCT_ID))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessage("Product not found");
+                .hasMessage("Product not found with id " + UNKNOWN_PRODUCT_ID);
     }
 
     @Test

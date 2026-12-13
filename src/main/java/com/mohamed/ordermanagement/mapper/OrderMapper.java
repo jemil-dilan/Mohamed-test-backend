@@ -32,5 +32,7 @@ public interface OrderMapper {
     @Mapping(target = "size", source = "size")
     @Mapping(target = "totalElements", source = "totalElements")
     @Mapping(target = "totalPages", source = "totalPages")
+    @Mapping(target = "first", source = "first")
+    @Mapping(target = "last", source = "last")
     PageResponse<OrderDTO> toPageResponse(Pagination<Order> pagination);
 }
