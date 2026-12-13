@@ -73,6 +73,10 @@ public class Order {
         return Collections.unmodifiableList(items);
     }
 
+    public void cancel() {
+        this.status = OrderStatus.ANNULEE;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

@@ -251,13 +251,22 @@ class UserControllerTest extends AbstractIntegrationTest {
 
         given()
                 .header("Authorization", "Bearer " + accessToken)
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "name": "Admin only phone",
+                          "description": "Created by an admin",
+                          "price": 499.99,
+                          "stock": 10
+                        }
+                        """)
         .when()
-                .get("/order")
+                .post("/product")
         .then()
                 .statusCode(403)
                 .body("status", equalTo(403))
                 .body("message", equalTo("Access is denied"))
-                .body("path", equalTo("/order"));
+                .body("path", equalTo("/product"));
     }
 
     @Test

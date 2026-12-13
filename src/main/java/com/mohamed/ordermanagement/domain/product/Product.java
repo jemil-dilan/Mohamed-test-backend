@@ -100,6 +100,15 @@ public class Product {
         this.updatedAt = LocalDateTime.now();
     }
 
+    public void increaseStock(int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalStateException("Invalid stock increase");
+        }
+
+        this.stock += quantity;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

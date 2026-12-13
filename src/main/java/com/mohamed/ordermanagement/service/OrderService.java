@@ -5,6 +5,8 @@ import com.mohamed.ordermanagement.common.exception.InsufficientStockException;
 import com.mohamed.ordermanagement.common.exception.ResourceNotFoundException;
 import com.mohamed.ordermanagement.domain.order.Order;
 import com.mohamed.ordermanagement.domain.order.OrderItem;
+import com.mohamed.ordermanagement.domain.order.OrderStatus;
+import com.mohamed.ordermanagement.domain.pagination.Pagination;
 import com.mohamed.ordermanagement.domain.product.Product;
 import com.mohamed.ordermanagement.domain.user.User;
 import com.mohamed.ordermanagement.dto.request.CreateOrderDTO;
@@ -13,6 +15,7 @@ import com.mohamed.ordermanagement.repository.OrderRepository;
 import com.mohamed.ordermanagement.repository.ProductRepository;
 import com.mohamed.ordermanagement.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -23,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 @Service
@@ -42,8 +46,7 @@ public class OrderService {
             );
         }
 
-        User user = userRepository.findByEmail(normalizeEmail(authenticatedEmail))
-                .orElseThrow(() -> new UsernameNotFoundException("Authenticated user not found"));
+        User user = getAuthenticatedUser(authenticatedEmail);
 
         Map<UUID, Integer> quantities = aggregateQuantities(request.items());
         Map<UUID, Product> products = lockProducts(quantities.keySet());
@@ -61,6 +64,84 @@ public class OrderService {
         orderRepository.save(order);
 
         return order;
+    }
+
+    @Transactional(readOnly = true)
+    public Pagination<Order> findMyOrders(String authenticatedEmail, Pageable pageable) {
+        User user = getAuthenticatedUser(authenticatedEmail);
+
+        return Pagination.from(
+                orderRepository.findAllByUser_Id(user.getId(), pageable)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public Order findById(String authenticatedEmail, boolean admin, UUID id) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order"));
+
+        assertCanAccess(order, authenticatedEmail, admin);
+
+        return order;
+    }
+
+    @Transactional
+    public Order cancel(String authenticatedEmail, boolean admin, UUID id) {
+        Order order = orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order"));
+
+        assertCanAccess(order, authenticatedEmail, admin);
+
+        if (order.getStatus() != OrderStatus.EN_ATTENTE) {
+            throw new BusinessException(
+                    "Only orders in EN_ATTENTE status can be cancelled",
+                    HttpStatus.CONFLICT
+            );
+        }
+
+        restoreStock(order);
+        order.cancel();
+
+        return order;
+    }
+
+    private void restoreStock(Order order) {
+        Map<UUID, Integer> quantities = new TreeMap<>();
+
+        for (OrderItem item : order.getItems()) {
+            quantities.merge(
+                    item.getProduct().getId(),
+                    item.getQuantity(),
+                    Integer::sum
+            );
+        }
+
+        quantities.forEach((productId, quantity) -> {
+            Product product = productRepository.findByIdForUpdate(productId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Product"));
+
+            product.increaseStock(quantity);
+        });
+    }
+
+    private void assertCanAccess(Order order, String authenticatedEmail, boolean admin) {
+        if (admin) {
+            return;
+        }
+
+        String ownerEmail = order.getUser().getEmail();
+
+        if (!ownerEmail.equals(normalizeEmail(authenticatedEmail))) {
+            throw new BusinessException(
+                    "You are not allowed to access this order",
+                    HttpStatus.FORBIDDEN
+            );
+        }
+    }
+
+    private User getAuthenticatedUser(String authenticatedEmail) {
+        return userRepository.findByEmail(normalizeEmail(authenticatedEmail))
+                .orElseThrow(() -> new UsernameNotFoundException("Authenticated user not found"));
     }
 
     private Map<UUID, Integer> aggregateQuantities(List<OrderItemDTO> items) {
