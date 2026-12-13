@@ -1,9 +1,8 @@
 package com.mohamed.ordermanagement.controller;
 
-import com.mohamed.ordermanagement.entity.Role;
-import com.mohamed.ordermanagement.entity.User;
+import com.mohamed.ordermanagement.domain.Role;
+import com.mohamed.ordermanagement.domain.User;
 import com.mohamed.ordermanagement.repository.UserRepository;
-import com.mohamed.ordermanagement.support.AbstractIntegrationTest;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import org.junit.jupiter.api.Test;
@@ -14,7 +13,9 @@ import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.emptyOrNullString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 
 class UserControllerTest extends AbstractIntegrationTest {
@@ -39,6 +40,15 @@ class UserControllerTest extends AbstractIntegrationTest {
                 """.formatted(email, password, confirmPassword);
     }
 
+    private static String loginBody(String email, String password) {
+        return """
+                {
+                  "email": "%s",
+                  "password": "%s"
+                }
+                """.formatted(email, password);
+    }
+
     @Test
     void shouldReturnCreatedWithUserIdWhenSignupSucceeds() {
         String email = uniqueEmail();
@@ -47,7 +57,7 @@ class UserControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .body(signupBody("  " + email.toUpperCase() + "  ", "Password123!", "Password123!"))
         .when()
-                .post("/users/signup")
+                .post("/signup")
         .then()
                 .statusCode(201)
                 .body("id", notNullValue())
@@ -72,7 +82,7 @@ class UserControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .body(signupBody(email, "Password123!", "Password123!"))
         .when()
-                .post("/users/signup")
+                .post("/signup")
         .then()
                 .statusCode(201);
 
@@ -80,7 +90,7 @@ class UserControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .body(signupBody("  " + email.toUpperCase() + "  ", "Password123!", "Password123!"))
         .when()
-                .post("/users/signup")
+                .post("/signup")
         .then()
                 .statusCode(409)
                 .body("status", equalTo(409))
@@ -98,7 +108,7 @@ class UserControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .body(signupBody(email, "Password123!", "Different123!"))
         .when()
-                .post("/users/signup")
+                .post("/signup")
         .then()
                 .statusCode(400)
                 .body("status", equalTo(400))
@@ -116,7 +126,7 @@ class UserControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .body(signupBody("not-an-email", "Password123!", "Password123!"))
         .when()
-                .post("/users/signup")
+                .post("/signup")
         .then()
                 .statusCode(400)
                 .body("status", equalTo(400))
@@ -134,7 +144,7 @@ class UserControllerTest extends AbstractIntegrationTest {
                 .contentType(ContentType.JSON)
                 .body(signupBody(email, "ab1", "ab1"))
         .when()
-                .post("/users/signup")
+                .post("/signup")
         .then()
                 .statusCode(400)
                 .body("message", equalTo("Password must contain between 8 and 72 characters"));
@@ -150,11 +160,103 @@ class UserControllerTest extends AbstractIntegrationTest {
         given()
                 .contentType(ContentType.JSON)
         .when()
-                .post("/users/signup")
+                .post("/signup")
         .then()
                 .statusCode(400)
                 .body("message", equalTo("Request body is missing or malformed"));
 
         assertThat(userRepository.count()).isEqualTo(usersBefore);
+    }
+
+    @Test
+    void shouldReturnTokenWhenLoginSucceeds() {
+        String email = uniqueEmail();
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(signupBody(email, "Password123!", "Password123!"))
+        .when()
+                .post("/signup")
+        .then()
+                .statusCode(201);
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(loginBody(email, "Password123!"))
+        .when()
+                .post("/login")
+        .then()
+                .statusCode(200)
+                .body("accessToken", not(emptyOrNullString()))
+                .body("tokenType", equalTo("Bearer"))
+                .body("expiresIn", equalTo(3600));
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenLoginPasswordIsWrong() {
+        String email = uniqueEmail();
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(signupBody(email, "Password123!", "Password123!"))
+        .when()
+                .post("/signup")
+        .then()
+                .statusCode(201);
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(loginBody(email, "WrongPassword123!"))
+        .when()
+                .post("/login")
+        .then()
+                .statusCode(401)
+                .body("status", equalTo(401))
+                .body("message", equalTo("Invalid email or password"));
+    }
+
+    @Test
+    void shouldReturnUnauthorizedFromEntryPointWhenTokenIsMissing() {
+        given()
+        .when()
+                .get("/api/v1/orders")
+        .then()
+                .statusCode(401)
+                .body("status", equalTo(401))
+                .body("message", equalTo("Authentication is required"))
+                .body("path", equalTo("/api/v1/orders"));
+    }
+
+    @Test
+    void shouldReturnForbiddenFromAccessDeniedHandlerWhenRoleIsInsufficient() {
+        String email = uniqueEmail();
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(signupBody(email, "Password123!", "Password123!"))
+        .when()
+                .post("/signup")
+        .then()
+                .statusCode(201);
+
+        String accessToken = given()
+                .contentType(ContentType.JSON)
+                .body(loginBody(email, "Password123!"))
+        .when()
+                .post("/login")
+        .then()
+                .statusCode(200)
+                .extract()
+                .path("accessToken");
+
+        given()
+                .header("Authorization", "Bearer " + accessToken)
+        .when()
+                .get("/api/v1/orders")
+        .then()
+                .statusCode(403)
+                .body("status", equalTo(403))
+                .body("message", equalTo("Access is denied"))
+                .body("path", equalTo("/api/v1/orders"));
     }
 }

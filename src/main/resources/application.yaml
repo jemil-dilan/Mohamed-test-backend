@@ -18,5 +18,10 @@ spring:
   liquibase:
     change-log: classpath:db/changelog/master.xml
 
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration: ${JWT_EXPIRATION:PT1H}
+
 server:
   port: ${SERVER_PORT:8080}
