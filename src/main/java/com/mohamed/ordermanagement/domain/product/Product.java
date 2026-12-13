@@ -1,9 +1,7 @@
-package com.mohamed.ordermanagement.domain;
+package com.mohamed.ordermanagement.domain.product;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -13,6 +11,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.UUID;
 
 @Entity
 @Table(name = "t_products")
@@ -21,9 +20,8 @@ import java.util.Objects;
 public class Product {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "c_id", nullable = false, updatable = false)
-    private Long id;
+    private UUID id;
 
     @Column(name = "c_name", nullable = false, length = 255)
     private String name;
@@ -44,7 +42,7 @@ public class Product {
     private LocalDateTime updatedAt;
 
     private Product(
-            Long id,
+            UUID id,
             String name,
             String description,
             BigDecimal price,
@@ -70,7 +68,7 @@ public class Product {
         LocalDateTime now = LocalDateTime.now();
 
         return new Product(
-                null,
+                UUID.randomUUID(),
                 name,
                 description,
                 price,

@@ -1,4 +1,4 @@
-package com.mohamed.ordermanagement.domain;
+package com.mohamed.ordermanagement.domain.user;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

@@ -1,6 +1,6 @@
 package com.mohamed.ordermanagement.security;
 
-import com.mohamed.ordermanagement.domain.User;
+import com.mohamed.ordermanagement.domain.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.UserDetails;

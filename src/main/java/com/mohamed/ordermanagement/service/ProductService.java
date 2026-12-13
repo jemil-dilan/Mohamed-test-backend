@@ -2,15 +2,14 @@ package com.mohamed.ordermanagement.service;
 
 import com.mohamed.ordermanagement.common.exception.BusinessException;
 import com.mohamed.ordermanagement.common.exception.ResourceNotFoundException;
-import com.mohamed.ordermanagement.common.response.PageResponse;
-import com.mohamed.ordermanagement.domain.Product;
-import com.mohamed.ordermanagement.dto.request.ProductRequest;
-import com.mohamed.ordermanagement.dto.response.ProductResponse;
+import com.mohamed.ordermanagement.domain.pagination.Pagination;
+import com.mohamed.ordermanagement.domain.product.Product;
+import com.mohamed.ordermanagement.dto.request.CreateProductDTO;
+import com.mohamed.ordermanagement.dto.response.ProductDTO;
 import com.mohamed.ordermanagement.mapper.ProductMapper;
 import com.mohamed.ordermanagement.repository.ProductRepository;
 import com.mohamed.ordermanagement.repository.ProductSpecifications;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -18,57 +17,54 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ProductService {
 
-    private static final int MAX_PAGE_SIZE = 100;
-
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
 
     @Transactional
-    public ProductResponse create(ProductRequest request) {
+    public UUID create(CreateProductDTO request) {
         Product product = Product.create(
-                request.name(),
+                normalizeName(request.name()),
                 normalizeDescription(request.description()),
                 request.price(),
                 request.stock()
         );
 
-        return productMapper.toResponse(productRepository.save(product));
+        productRepository.save(product);
+        return product.getId();
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ProductResponse> findAll(
+    public Pagination<Product> findAll(
             String search,
             BigDecimal minPrice,
             BigDecimal maxPrice,
             Pageable pageable
     ) {
         validatePriceRange(minPrice, maxPrice);
-        validatePageable(pageable);
 
         Specification<Product> specification =
                 ProductSpecifications.matchingCatalogue(search, minPrice, maxPrice);
 
-        Page<Product> page = productRepository.findAll(specification, pageable);
-
-        return PageResponse.from(page.map(productMapper::toResponse));
+        return Pagination.from(productRepository.findAll(specification, pageable));
     }
 
     @Transactional(readOnly = true)
-    public ProductResponse findById(Long id) {
+    public ProductDTO findById(UUID id) {
         return productMapper.toResponse(getProduct(id));
     }
 
     @Transactional
-    public ProductResponse update(Long id, ProductRequest request) {
+    public ProductDTO update(UUID id, CreateProductDTO request) {
         Product product = getProduct(id);
 
         product.update(
-                request.name(),
+                normalizeName(request.name()),
                 normalizeDescription(request.description()),
                 request.price(),
                 request.stock()
@@ -78,13 +74,13 @@ public class ProductService {
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(UUID id) {
         productRepository.delete(getProduct(id));
     }
 
-    private Product getProduct(Long id) {
+    private Product getProduct(UUID id) {
         return productRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Product"));
     }
 
     private void validatePriceRange(BigDecimal minPrice, BigDecimal maxPrice) {
@@ -104,17 +100,8 @@ public class ProductService {
         }
     }
 
-    private void validatePageable(Pageable pageable) {
-        if (pageable.getPageNumber() < 0) {
-            throw new BusinessException("Page number must be non-negative", HttpStatus.BAD_REQUEST);
-        }
-
-        if (pageable.getPageSize() < 1 || pageable.getPageSize() > MAX_PAGE_SIZE) {
-            throw new BusinessException(
-                    "Page size must be between 1 and " + MAX_PAGE_SIZE,
-                    HttpStatus.BAD_REQUEST
-            );
-        }
+    private String normalizeName(String name) {
+        return name.trim();
     }
 
     private String normalizeDescription(String description) {

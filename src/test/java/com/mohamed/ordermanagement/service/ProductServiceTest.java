@@ -2,19 +2,20 @@ package com.mohamed.ordermanagement.service;
 
 import com.mohamed.ordermanagement.common.exception.BusinessException;
 import com.mohamed.ordermanagement.common.exception.ResourceNotFoundException;
-import com.mohamed.ordermanagement.common.response.PageResponse;
-import com.mohamed.ordermanagement.domain.Product;
-import com.mohamed.ordermanagement.dto.request.ProductRequest;
-import com.mohamed.ordermanagement.dto.response.ProductResponse;
+import com.mohamed.ordermanagement.domain.pagination.Pagination;
+import com.mohamed.ordermanagement.domain.product.Product;
+import com.mohamed.ordermanagement.dto.request.CreateProductDTO;
+import com.mohamed.ordermanagement.dto.response.ProductDTO;
 import com.mohamed.ordermanagement.mapper.ProductMapper;
 import com.mohamed.ordermanagement.repository.ProductRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -25,6 +26,7 @@ import org.springframework.data.jpa.domain.Specification;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,24 +38,24 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ProductServiceTest {
 
+    private static final UUID PRODUCT_ID = UUID.randomUUID();
+    private static final UUID UNKNOWN_PRODUCT_ID = UUID.randomUUID();
+
     @Mock
     private ProductRepository productRepository;
 
-    private ProductService productService;
+    @Spy
+    private ProductMapper productMapper = Mappers.getMapper(ProductMapper.class);
 
-    @BeforeEach
-    void setUp() {
-        ProductMapper productMapper = Mappers.getMapper(ProductMapper.class);
-        productService = new ProductService(productRepository, productMapper);
-    }
+    @InjectMocks private ProductService productService;
 
     @Test
     void shouldCreateProduct() {
         when(productRepository.save(any(Product.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        ProductResponse response = productService.create(
-                new ProductRequest(
+        var response = productService.create(
+                new CreateProductDTO(
                         "  Phone  ",
                         "  Smartphone  ",
                         new BigDecimal("499.99"),
@@ -69,13 +71,6 @@ class ProductServiceTest {
         assertThat(savedProduct.getDescription()).isEqualTo("Smartphone");
         assertThat(savedProduct.getPrice()).isEqualByComparingTo("499.99");
         assertThat(savedProduct.getStock()).isEqualTo(10);
-
-        assertThat(response.name()).isEqualTo("Phone");
-        assertThat(response.description()).isEqualTo("Smartphone");
-        assertThat(response.price()).isEqualByComparingTo("499.99");
-        assertThat(response.stock()).isEqualTo(10);
-        assertThat(response.createdAt()).isNotNull();
-        assertThat(response.updatedAt()).isNotNull();
     }
 
     @Test
@@ -87,11 +82,11 @@ class ProductServiceTest {
                 1
         );
 
-        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
 
-        ProductResponse response = productService.update(
-                1L,
-                new ProductRequest(
+        ProductDTO response = productService.update(
+                PRODUCT_ID,
+                new CreateProductDTO(
                         "New name",
                         "New description",
                         new BigDecimal("20.00"),
@@ -115,21 +110,20 @@ class ProductServiceTest {
                 10
         );
 
-        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
 
-        productService.delete(1L);
+        productService.delete(PRODUCT_ID);
 
         verify(productRepository).delete(product);
     }
 
     @Test
     void shouldRejectUnknownProduct() {
-        when(productRepository.findById(99L)).thenReturn(Optional.empty());
+        when(productRepository.findById(UNKNOWN_PRODUCT_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> productService.findById(99L))
+        assertThatThrownBy(() -> productService.findById(UNKNOWN_PRODUCT_ID))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Product")
-                .hasMessageContaining("99");
+                .hasMessage("Product not found");
     }
 
     @Test
@@ -139,18 +133,6 @@ class ProductServiceTest {
                 new BigDecimal("100.00"),
                 new BigDecimal("10.00"),
                 PageRequest.of(0, 10)
-        )).isInstanceOf(BusinessException.class);
-
-        verifyNoInteractions(productRepository);
-    }
-
-    @Test
-    void shouldRejectExcessivePageSize() {
-        assertThatThrownBy(() -> productService.findAll(
-                null,
-                null,
-                null,
-                PageRequest.of(0, 101)
         )).isInstanceOf(BusinessException.class);
 
         verifyNoInteractions(productRepository);
@@ -176,7 +158,7 @@ class ProductServiceTest {
                 any(Pageable.class)
         )).thenReturn(page);
 
-        PageResponse<ProductResponse> response = productService.findAll(
+        Pagination<Product> response = productService.findAll(
                 "phone",
                 new BigDecimal("100.00"),
                 new BigDecimal("1000.00"),
@@ -184,12 +166,10 @@ class ProductServiceTest {
         );
 
         assertThat(response.content()).hasSize(1);
-        assertThat(response.content().getFirst().name()).isEqualTo("Phone");
+        assertThat(response.content().getFirst().getName()).isEqualTo("Phone");
         assertThat(response.page()).isZero();
         assertThat(response.size()).isEqualTo(10);
         assertThat(response.totalElements()).isEqualTo(1);
         assertThat(response.totalPages()).isEqualTo(1);
-        assertThat(response.first()).isTrue();
-        assertThat(response.last()).isTrue();
     }
 }

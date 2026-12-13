@@ -9,10 +9,9 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-public record ProductRequest(
+public record CreateProductDTO(
 
         @NotBlank(message = "Product name is required")
-        @Size(max = 255, message = "Product name must not exceed 255 characters")
         String name,
 
         @Size(max = 2000, message = "Product description must not exceed 2000 characters")
@@ -27,8 +26,7 @@ public record ProductRequest(
         @PositiveOrZero(message = "Stock must be non-negative")
         Integer stock
 ) {
-    public ProductRequest {
-        name = name == null ? null : name.trim();
+    public CreateProductDTO {
         description = description == null ? null : description.trim();
     }
 }

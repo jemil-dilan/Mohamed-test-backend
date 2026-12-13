@@ -1,6 +1,6 @@
 package com.mohamed.ordermanagement.mapper;
 
-import com.mohamed.ordermanagement.domain.User;
+import com.mohamed.ordermanagement.domain.user.User;
 import com.mohamed.ordermanagement.dto.response.CreationResponseDTO;
 import com.mohamed.ordermanagement.dto.response.UserProfileDTO;
 import org.mapstruct.Mapper;

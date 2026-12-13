@@ -1,5 +1,7 @@
 package com.mohamed.ordermanagement.domain;
 
+import com.mohamed.ordermanagement.domain.user.Role;
+import com.mohamed.ordermanagement.domain.user.User;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;

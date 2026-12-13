@@ -2,7 +2,7 @@ package com.mohamed.ordermanagement.service;
 
 import com.mohamed.ordermanagement.dto.request.LoginDTO;
 import com.mohamed.ordermanagement.dto.response.LoginResponseDTO;
-import com.mohamed.ordermanagement.domain.User;
+import com.mohamed.ordermanagement.domain.user.User;
 import com.mohamed.ordermanagement.repository.UserRepository;
 import com.mohamed.ordermanagement.security.JwtService;
 import lombok.RequiredArgsConstructor;

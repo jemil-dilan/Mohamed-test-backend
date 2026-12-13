@@ -1,6 +1,6 @@
 package com.mohamed.ordermanagement.repository;
 
-import com.mohamed.ordermanagement.domain.Product;
+import com.mohamed.ordermanagement.domain.product.Product;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
